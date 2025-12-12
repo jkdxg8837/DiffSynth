@@ -175,6 +175,14 @@ cython_debug/
 #.idea/
 
 
+<<<<<<< HEAD
 
 *.jpg
 
+=======
+*.jpg
+
+slurm/
+
+joboutput/
+>>>>>>> 1fc52d7 (11)

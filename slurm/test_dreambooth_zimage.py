@@ -11,7 +11,11 @@ args = Args(
     seed=42,
     output_dir="./models/train/Z-Image-Turbo_lora_dreambooth_ostris/epoch0",
     lora_scale=1,
+<<<<<<< HEAD
     ckpt_path="/dcs/pg24/u5649209/data/workspace/DiffSynth-Studio/models/train/Z-Image-Turbo_lora_dreambooth_ostris/epoch-0.safetensors"
+=======
+    ckpt_path="./models/train/Z-Image-Turbo_lora_dreambooth_ostris/epoch-0.safetensors"
+>>>>>>> 1fc52d7 (11)
 )
 pipe = ZImagePipeline.from_pretrained(
     torch_dtype=torch.bfloat16,
