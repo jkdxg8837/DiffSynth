@@ -23,6 +23,7 @@ def launch_training_task(
         num_workers = args.dataset_num_workers
         save_steps = args.save_steps
         num_epochs = args.num_epochs
+        collect_gradient = args.collect_gradient
     
     optimizer = torch.optim.AdamW(model.trainable_modules(), lr=learning_rate, weight_decay=weight_decay)
     scheduler = torch.optim.lr_scheduler.ConstantLR(optimizer)
@@ -39,6 +40,29 @@ def launch_training_task(
                 else:
                     loss = model(data)
                 accelerator.backward(loss)
+                if collect_gradient:
+                    if global_step == 0:     
+                        # 定义保存路径
+                        grad_save_dir = os.path.join(args.output_path, "gradients")
+                        os.makedirs(grad_save_dir, exist_ok=True)
+                        
+                        grads_to_save = {}
+                        
+                        # 遍历模型参数
+                        # model可能被accelerator包裹，所以使用 accelerator.unwrap_model(model) 比较稳妥
+                        unwrapped_model = accelerator.unwrap_model(model)
+                        
+                        for name, param in unwrapped_model.named_parameters():
+                            # 1. 确保该参数有梯度 (requires_grad=True 且已经计算过 backward)
+                            # 2. 过滤：只保存 LoRA 相关的梯度 (或者你可以去掉这个条件保存所有)
+                            if param.grad is not None and "lora" in name:
+                                #以此节省显存：必须 .detach() 并转到 .cpu()
+                                grads_to_save[name] = param.grad.detach().cpu().clone()
+                                
+                        # 保存为 .pt 文件
+                        save_filename = os.path.join(grad_save_dir, f"grads_step_{global_step}.pt")
+                        torch.save(grads_to_save, save_filename)
+                        print(f"Saved gradients to {save_filename}")
                 optimizer.step()
                 model_logger.on_step_end(accelerator, model, save_steps)
                 scheduler.step()
