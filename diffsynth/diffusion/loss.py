@@ -16,13 +16,13 @@ def FlowMatchSFTLoss(pipe: BasePipeline, **inputs):
     # if fixed
     global iter_count
     # fixed_data = torch.load(f"/dcs/pg24/u5649209/data/workspace/DiffSynth-Studio/models/fixed/medium_t/data/data_dict_{iter_count}.pt")
-    fixed_data = torch.load(f"/dcs/pg24/u5649209/data/workspace/DiffSynth-Studio/models/fixed/data/data_dict_{iter_count}.pt")
-    noise = fixed_data["noise"].to(device=pipe.device)
-    timestep = fixed_data["timestep"].to(device=pipe.device)
-    training_target = fixed_data["training_target"].to(device=pipe.device)
-    for key in fixed_data.keys():
-        if key != "timestep" and key != "noise":
-            inputs[key] = fixed_data[key].to(dtype=pipe.torch_dtype, device=pipe.device)
+    # fixed_data = torch.load(f"/dcs/pg24/u5649209/data/workspace/DiffSynth-Studio/models/fixed/data/data_dict_{iter_count}.pt")
+    # noise = fixed_data["noise"].to(device=pipe.device)
+    # timestep = fixed_data["timestep"].to(device=pipe.device)
+    # training_target = fixed_data["training_target"].to(device=pipe.device)
+    # for key in fixed_data.keys():
+    #     if key != "timestep" and key != "noise":
+    #         inputs[key] = fixed_data[key].to(dtype=pipe.torch_dtype, device=pipe.device)
 
     
     models = {name: getattr(pipe, name) for name in pipe.in_iteration_models}
@@ -32,12 +32,12 @@ def FlowMatchSFTLoss(pipe: BasePipeline, **inputs):
     loss = loss * pipe.scheduler.training_weight(timestep)
 
     # Save fixed output
-    temp_dict = {
-        "source": training_target.float().detach().cpu(),
-        "pred": noise_pred.float().detach().cpu()
-    }
+    # temp_dict = {
+    #     "source": training_target.float().detach().cpu(),
+    #     "pred": noise_pred.float().detach().cpu()
+    # }
     # torch.save(temp_dict, f"/dcs/pg24/u5649209/data/workspace/DiffSynth-Studio/models/fixed_base/output_step100/output_dict_{iter_count}.pt")
-    torch.save(temp_dict, f"/dcs/pg24/u5649209/data/workspace/DiffSynth-Studio/models_temp/fixed/all_t/all_t_reinit_output/output_dict_{iter_count}.pt")
+    # torch.save(temp_dict, f"/dcs/pg24/u5649209/data/workspace/DiffSynth-Studio/models_temp/fixed/all_t/all_t_reinit_output/output_dict_{iter_count}.pt")
     # torch.save(temp_dict, f"/dcs/pg24/u5649209/data/workspace/DiffSynth-Studio/models_temp/fixed/high_t/output/output_dict_{iter_count}.pt")
     iter_count += 1
 
