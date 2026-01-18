@@ -90,7 +90,8 @@ class ModelConfig:
         if os.environ.get('DIFFSYNTH_MODEL_BASE_PATH') is not None:
             self.local_model_path = os.environ.get('DIFFSYNTH_MODEL_BASE_PATH')
         elif self.local_model_path is None:
-            self.local_model_path = "./models"
+            # gjy
+            self.local_model_path = "./models_temp"
 
     def download_if_necessary(self):
         self.check_input()

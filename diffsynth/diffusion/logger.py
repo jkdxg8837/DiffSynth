@@ -2,18 +2,32 @@ import os, torch
 from accelerate import Accelerator
 
 
+import wandb
+
 class ModelLogger:
     def __init__(self, output_path, remove_prefix_in_ckpt=None, state_dict_converter=lambda x:x):
         self.output_path = output_path
         self.remove_prefix_in_ckpt = remove_prefix_in_ckpt
         self.state_dict_converter = state_dict_converter
         self.num_steps = 0
+        self.save_steps_list = [1, 2, 5, 10]
 
 
-    def on_step_end(self, accelerator: Accelerator, model: torch.nn.Module, save_steps=None):
+
+    def on_step_end(self, accelerator: Accelerator, model: torch.nn.Module, save_steps=None, metrics: dict = None):
         self.num_steps += 1
-        if save_steps is not None and self.num_steps % save_steps == 0:
-            self.save_model(accelerator, model, f"step-{self.num_steps}.safetensors")
+        # if save_steps is not None and self.num_steps % save_steps == 0:
+        print(self.num_steps)
+        if self.num_steps in self.save_steps_list and save_steps is not None and accelerator.is_main_process:
+            state_dict = accelerator.get_state_dict(model)
+            state_dict = accelerator.unwrap_model(model).export_trainable_state_dict(state_dict, remove_prefix=self.remove_prefix_in_ckpt)
+            state_dict = self.state_dict_converter(state_dict)
+            os.makedirs(self.output_path, exist_ok=True)
+            path = os.path.join(self.output_path, f"step-{self.num_steps}.safetensors")
+            accelerator.save(state_dict, path, safe_serialization=True)
+            # self.save_model(accelerator, model, f"step-{self.num_steps}.safetensors")
+            
+        
 
 
     def on_epoch_end(self, accelerator: Accelerator, model: torch.nn.Module, epoch_id):

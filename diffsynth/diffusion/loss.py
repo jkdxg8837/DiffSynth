@@ -1,6 +1,6 @@
 from .base_pipeline import BasePipeline
 import torch
-
+iter_count = 0
 
 def FlowMatchSFTLoss(pipe: BasePipeline, **inputs):
     max_timestep_boundary = int(inputs.get("max_timestep_boundary", 1) * len(pipe.scheduler.timesteps))
@@ -12,12 +12,55 @@ def FlowMatchSFTLoss(pipe: BasePipeline, **inputs):
     noise = torch.randn_like(inputs["input_latents"])
     inputs["latents"] = pipe.scheduler.add_noise(inputs["input_latents"], noise, timestep)
     training_target = pipe.scheduler.training_target(inputs["input_latents"], noise, timestep)
+
+    # if fixed
+    global iter_count
+    # fixed_data = torch.load(f"/dcs/pg24/u5649209/data/workspace/DiffSynth-Studio/models/fixed/medium_t/data/data_dict_{iter_count}.pt")
+    fixed_data = torch.load(f"/dcs/pg24/u5649209/data/workspace/DiffSynth-Studio/models/fixed/data/data_dict_{iter_count}.pt")
+    noise = fixed_data["noise"].to(device=pipe.device)
+    timestep = fixed_data["timestep"].to(device=pipe.device)
+    training_target = fixed_data["training_target"].to(device=pipe.device)
+    for key in fixed_data.keys():
+        if key != "timestep" and key != "noise":
+            inputs[key] = fixed_data[key].to(dtype=pipe.torch_dtype, device=pipe.device)
+
     
     models = {name: getattr(pipe, name) for name in pipe.in_iteration_models}
     noise_pred = pipe.model_fn(**models, **inputs, timestep=timestep)
     
     loss = torch.nn.functional.mse_loss(noise_pred.float(), training_target.float())
     loss = loss * pipe.scheduler.training_weight(timestep)
+
+    # Save fixed output
+    temp_dict = {
+        "source": training_target.float().detach().cpu(),
+        "pred": noise_pred.float().detach().cpu()
+    }
+    # torch.save(temp_dict, f"/dcs/pg24/u5649209/data/workspace/DiffSynth-Studio/models/fixed_base/output_step100/output_dict_{iter_count}.pt")
+    torch.save(temp_dict, f"/dcs/pg24/u5649209/data/workspace/DiffSynth-Studio/models_temp/fixed/all_t/all_t_reinit_output/output_dict_{iter_count}.pt")
+    # torch.save(temp_dict, f"/dcs/pg24/u5649209/data/workspace/DiffSynth-Studio/models_temp/fixed/high_t/output/output_dict_{iter_count}.pt")
+    iter_count += 1
+
+
+
+    # Fixed data save
+    # data = {
+    #     # "latents": inputs["latents"].detach().cpu(),
+    #     # "input_latents": inputs["input_latents"].detach().cpu(),
+    #     "timestep": timestep.detach().cpu(),
+    #     "noise": noise.detach().cpu(),
+    #     "training_target": training_target.detach().cpu()
+    # }
+    # for key in inputs.keys():
+    #     if inputs[key] is not None and isinstance(inputs[key], torch.Tensor):
+    #         data[key] = inputs[key].detach().cpu()
+    # global iter_count
+    # if timestep >= 600:
+    #     torch.save(data, f"/dcs/pg24/u5649209/data/workspace/DiffSynth-Studio/models/fixed/high_t/data/data_dict_{iter_count}.pt")
+        
+    #     iter_count += 1
+    # else:
+    #     iter_count +=0
     return loss
 
 

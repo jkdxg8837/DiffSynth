@@ -142,6 +142,8 @@ if __name__ == "__main__":
     accelerator = accelerate.Accelerator(
         gradient_accumulation_steps=args.gradient_accumulation_steps,
         kwargs_handlers=[accelerate.DistributedDataParallelKwargs(find_unused_parameters=args.find_unused_parameters)],
+        log_with="wandb",
+        project_dir=args.output_path
     )
     dataset = UnifiedDataset(
         base_path=args.dataset_base_path,
@@ -177,6 +179,13 @@ if __name__ == "__main__":
         task=args.task,
         device=accelerator.device,
     )
+    if accelerator.is_main_process:
+        accelerator.init_trackers(
+            project_name="flux_training",
+            config=vars(args),
+        )
+    else:
+        wandb_logger = None
     model_logger = ModelLogger(
         args.output_path,
         remove_prefix_in_ckpt=args.remove_prefix_in_ckpt,

@@ -58,6 +58,10 @@ def add_gradient_config(parser: argparse.ArgumentParser):
     parser.add_argument("--use_gradient_checkpointing", default=False, action="store_true", help="Whether to use gradient checkpointing.")
     parser.add_argument("--use_gradient_checkpointing_offload", default=False, action="store_true", help="Whether to offload gradient checkpointing to CPU memory.")
     parser.add_argument("--gradient_accumulation_steps", type=int, default=1, help="Gradient accumulation steps.")
+    parser.add_argument("--collect_gradient", default=False, action="store_true")
+    parser.add_argument("--collect_g_keywords", type=str, default=None)
+    parser.add_argument("--fixed_output", default=False, action="store_true")
+    parser.add_argument("--sampling_strategy", type=str, default="uniform", help="Sampling strategy.")
     return parser
 
 def add_general_config(parser: argparse.ArgumentParser):
